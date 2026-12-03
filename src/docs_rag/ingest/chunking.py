@@ -210,6 +210,10 @@ def chunk_directory(root: Path) -> list[Chunk]:
     chunks: list[Chunk] = []
     for path in sorted(root.rglob("*.md")):
         rel = path.relative_to(root).as_posix()
+        # Underscore-prefixed files (e.g. `_llm-test.md`) are internal fixtures,
+        # not published documentation.
+        if any(part.startswith("_") for part in Path(rel).parts):
+            continue
         chunks.extend(chunk_markdown(path.read_text(encoding="utf-8"), rel))
     return chunks
 

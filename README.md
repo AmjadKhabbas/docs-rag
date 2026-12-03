@@ -28,11 +28,11 @@ python -m venv .venv
 - Splits at Markdown headings and keeps the full heading path. Fenced code blocks are respected, so a `#` comment never becomes a heading.
 - Packs paragraphs and code blocks into chunks of at most 1,500 characters, with block-level overlap so text isn't cut mid-sentence.
 - Prefixes each chunk with its heading breadcrumb (`[Path Parameters > Data validation]`). Both BM25 and the embedding model then see the chunk's topic, even when the body never names it.
-- Current corpus: 159 docs, 2,351 chunks, median 531 characters.
+- Current corpus: 158 docs, 2,333 chunks, median 531 characters.
 
 **Hybrid retrieval** (`src/docs_rag/retrieval/`)
 - **BM25, written from scratch** (`bm25.py`): numpy inverted index, Okapi scoring with Lucene-style IDF. The tokenizer keeps identifiers whole (`response_model`, `HTTPException`) and also indexes their parts, so "response model" still matches.
-- **Dense** (`dense.py`): `BAAI/bge-small-en-v1.5` embeddings (384-d, normalised; query-only instruction prefix) in a persistent Chroma collection with cosine distance. Embeddings are computed explicitly, not by Chroma, so the same model runs at index and query time. Indexing 2,351 chunks takes under a minute on a GPU.
+- **Dense** (`dense.py`): `BAAI/bge-small-en-v1.5` embeddings (384-d, normalised; query-only instruction prefix) in a persistent Chroma collection with cosine distance. Embeddings are computed explicitly, not by Chroma, so the same model runs at index and query time. Indexing 2,333 chunks takes under a minute on a GPU.
 - **Fusion** (`hybrid.py`): Reciprocal Rank Fusion (k=60) over the top 50 from each retriever. RRF uses ranks only, so unbounded BM25 scores and cosine similarities need no normalisation. Each hit records its rank in each retriever, which makes failures easy to diagnose.
 
 ## Roadmap

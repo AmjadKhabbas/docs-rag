@@ -73,3 +73,11 @@ def test_doc_url():
     assert doc_url("index.md") == "https://fastapi.tiangolo.com/"
     assert doc_url("tutorial/index.md") == "https://fastapi.tiangolo.com/tutorial/"
     assert doc_url("tutorial/first-steps.md") == "https://fastapi.tiangolo.com/tutorial/first-steps/"
+
+
+def test_chunk_directory_skips_internal_files(tmp_path):
+    from docs_rag.ingest.chunking import chunk_directory
+
+    (tmp_path / "index.md").write_text("# Home\n\nWelcome.\n", encoding="utf-8")
+    (tmp_path / "_llm-test.md").write_text("# Internal\n\nFixture.\n", encoding="utf-8")
+    assert {c.doc_path for c in chunk_directory(tmp_path)} == {"index.md"}
