@@ -18,7 +18,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from docs_rag.config import CHUNK_MAX_CHARS, CHUNK_OVERLAP_CHARS, FASTAPI_SITE
+from docs_rag.config import CHUNK_MAX_CHARS, CHUNK_OVERLAP_CHARS, EXCLUDED_DOCS, FASTAPI_SITE
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -206,13 +206,13 @@ def chunk_markdown(
     return chunks
 
 
-def chunk_directory(root: Path) -> list[Chunk]:
+def chunk_directory(root: Path, exclude: frozenset[str] = EXCLUDED_DOCS) -> list[Chunk]:
     chunks: list[Chunk] = []
     for path in sorted(root.rglob("*.md")):
         rel = path.relative_to(root).as_posix()
         # Underscore-prefixed files (e.g. `_llm-test.md`) are internal fixtures,
         # not published documentation.
-        if any(part.startswith("_") for part in Path(rel).parts):
+        if rel in exclude or any(part.startswith("_") for part in Path(rel).parts):
             continue
         chunks.extend(chunk_markdown(path.read_text(encoding="utf-8"), rel))
     return chunks

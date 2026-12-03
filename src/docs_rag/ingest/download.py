@@ -27,7 +27,7 @@ def download_fastapi_docs(dest: Path = RAW_DOCS_DIR, url: str = FASTAPI_ZIP_URL)
         _, _, inner = name.partition("/")
         if not inner.startswith(FASTAPI_DOCS_PREFIX) or not inner.endswith(".md"):
             continue
-        rel = inner[len(FASTAPI_DOCS_PREFIX):]
+        rel = inner[len(FASTAPI_DOCS_PREFIX) :]
         target = (dest / rel).resolve()
         if not target.is_relative_to(dest):  # guard against path traversal in the archive
             continue

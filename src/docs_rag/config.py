@@ -8,6 +8,10 @@ CHUNKS_PATH = DATA_DIR / "chunks.jsonl"
 FASTAPI_ZIP_URL = "https://codeload.github.com/fastapi/fastapi/zip/refs/heads/master"
 FASTAPI_DOCS_PREFIX = "docs/en/docs/"
 FASTAPI_SITE = "https://fastapi.tiangolo.com/"
+# Pages left out of the corpus. The changelog is ~46% of all chunks, is dense with
+# feature keywords, and describes past behaviour, so it outranks the current docs
+# and would ground answers in outdated information.
+EXCLUDED_DOCS = frozenset({"release-notes.md"})
 
 # Chunking: sizes are in characters (~4 chars per token).
 CHUNK_MAX_CHARS = 1500

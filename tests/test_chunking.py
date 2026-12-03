@@ -72,12 +72,16 @@ def test_html_stripped_from_headings():
 def test_doc_url():
     assert doc_url("index.md") == "https://fastapi.tiangolo.com/"
     assert doc_url("tutorial/index.md") == "https://fastapi.tiangolo.com/tutorial/"
-    assert doc_url("tutorial/first-steps.md") == "https://fastapi.tiangolo.com/tutorial/first-steps/"
+    assert (
+        doc_url("tutorial/first-steps.md") == "https://fastapi.tiangolo.com/tutorial/first-steps/"
+    )
 
 
-def test_chunk_directory_skips_internal_files(tmp_path):
+def test_chunk_directory_skips_internal_and_excluded_files(tmp_path):
     from docs_rag.ingest.chunking import chunk_directory
 
     (tmp_path / "index.md").write_text("# Home\n\nWelcome.\n", encoding="utf-8")
     (tmp_path / "_llm-test.md").write_text("# Internal\n\nFixture.\n", encoding="utf-8")
-    assert {c.doc_path for c in chunk_directory(tmp_path)} == {"index.md"}
+    (tmp_path / "release-notes.md").write_text("# Notes\n\n0.1.0\n", encoding="utf-8")
+    excluded = frozenset({"release-notes.md"})
+    assert {c.doc_path for c in chunk_directory(tmp_path, exclude=excluded)} == {"index.md"}
