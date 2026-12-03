@@ -12,3 +12,13 @@ FASTAPI_SITE = "https://fastapi.tiangolo.com/"
 # Chunking: sizes are in characters (~4 chars per token).
 CHUNK_MAX_CHARS = 1500
 CHUNK_OVERLAP_CHARS = 200
+
+# Retrieval
+CHROMA_DIR = DATA_DIR / "chroma"
+CHROMA_COLLECTION = "fastapi_docs"
+# Small, strong, CPU-friendly embedding model (384 dims). BGE wants an instruction
+# prefix on queries only, not on passages.
+EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+EMBED_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+# Reciprocal Rank Fusion constant (Cormack et al., 2009).
+RRF_K = 60

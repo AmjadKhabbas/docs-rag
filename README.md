@@ -16,7 +16,9 @@ FastAPI docs (Markdown) -> structure-aware chunking -> hybrid retrieval (BM25 + 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
-.\.venv\Scripts\python scripts\ingest.py   # downloads docs, writes data/chunks.jsonl
+.\.venv\Scripts\python scripts\ingest.py        # downloads docs, writes data/chunks.jsonl
+.\.venv\Scripts\python scriptsuild_index.py   # embeds chunks into data/chroma
+.\.venv\Scripts\python scripts\search.py "run code after returning a response"
 .\.venv\Scripts\python -m pytest
 ```
 
@@ -28,10 +30,15 @@ python -m venv .venv
 - Prefixes each chunk with its heading breadcrumb (`[Path Parameters > Data validation]`). Both BM25 and the embedding model then see the chunk's topic, even when the body never names it.
 - Current corpus: 159 docs, 2,351 chunks, median 531 characters.
 
+**Hybrid retrieval** (`src/docs_rag/retrieval/`)
+- **BM25, written from scratch** (`bm25.py`): numpy inverted index, Okapi scoring with Lucene-style IDF. The tokenizer keeps identifiers whole (`response_model`, `HTTPException`) and also indexes their parts, so "response model" still matches.
+- **Dense** (`dense.py`): `BAAI/bge-small-en-v1.5` embeddings (384-d, normalised; query-only instruction prefix) in a persistent Chroma collection with cosine distance. Embeddings are computed explicitly, not by Chroma, so the same model runs at index and query time. Indexing 2,351 chunks takes under a minute on a GPU.
+- **Fusion** (`hybrid.py`): Reciprocal Rank Fusion (k=60) over the top 50 from each retriever. RRF uses ranks only, so unbounded BM25 scores and cosine similarities need no normalisation. Each hit records its rank in each retriever, which makes failures easy to diagnose.
+
 ## Roadmap
 
 - [x] Ingestion + chunking
-- [ ] Embeddings + vector store + BM25 hybrid search
+- [x] Embeddings + vector store + BM25 hybrid search
 - [ ] Cross-encoder reranking
 - [ ] Answer generation with citations (Claude)
 - [ ] Eval harness: recall@k, MRR, faithfulness

@@ -11,13 +11,14 @@ Target audience: AI/ML engineer hiring managers, so retrieval quality and evals 
 
 ## Layout
 - `src/docs_rag/ingest/` — download + chunking
+- `src/docs_rag/retrieval/` — bm25.py, dense.py (Chroma), hybrid.py (RRF)
 - `scripts/` — CLI entry points
 - `tests/` — pytest; run with `.venv\Scripts\python -m pytest`
 
 ## Roadmap
-1. Ingest + chunk  ← current
-2. Embeddings + vector store (Chroma) + BM25 hybrid search
-3. Reranking (cross-encoder)
+1. Ingest + chunk  (done)
+2. Embeddings + vector store (Chroma) + BM25 hybrid search  (done: bge-small, hand-written BM25, RRF)
+3. Reranking (cross-encoder)  ← current
 4. Answer generation with citations (Claude)
 5. Eval harness: recall@k, MRR, faithfulness (LLM judge)
 6. FastAPI service + small UI, Dockerfile, GitHub Actions CI
