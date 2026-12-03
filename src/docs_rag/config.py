@@ -26,3 +26,7 @@ EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 EMBED_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 # Reciprocal Rank Fusion constant (Cormack et al., 2009).
 RRF_K = 60
+# Cross-encoder reranker trained on MS MARCO passage ranking. Small enough for CPU.
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# How many fused candidates the reranker sees.
+RERANK_CANDIDATES = 30

@@ -1,25 +1,27 @@
-"""Query the hybrid retriever from the command line.
+"""Query the retrieval pipeline from the command line.
 
 Usage:
     python scripts/search.py "how do I declare a path parameter with a type?"
     python scripts/search.py -k 5 "background tasks after returning a response"
+    python scripts/search.py --no-rerank "CORS allow origins"   # hybrid only
 """
 
 from __future__ import annotations
 
 import argparse
 
-from docs_rag.retrieval.hybrid import HybridRetriever
+from docs_rag.retrieval.pipeline import Retriever
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("query")
     parser.add_argument("-k", type=int, default=5)
+    parser.add_argument("--no-rerank", action="store_true", help="skip the cross-encoder")
     args = parser.parse_args()
 
-    retriever = HybridRetriever()
-    for i, hit in enumerate(retriever.search(args.query, k=args.k), start=1):
+    retriever = Retriever()
+    for i, hit in enumerate(retriever.search(args.query, k=args.k, rerank=not args.no_rerank), 1):
         ranks = ", ".join(f"{name} #{r}" for name, r in hit.ranks.items())
         crumb = " > ".join(hit.chunk.heading_path) or hit.chunk.title
         print(f"{i}. [{hit.score:.4f}] {crumb}  ({ranks})")

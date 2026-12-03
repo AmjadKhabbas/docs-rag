@@ -19,6 +19,7 @@ python -m venv .venv
 .\.venv\Scripts\python scripts\ingest.py        # downloads docs, writes data/chunks.jsonl
 .\.venv\Scripts\python scriptsuild_index.py   # embeds chunks into data/chroma
 .\.venv\Scripts\python scripts\search.py "run code after returning a response"
+.\.venv\Scripts\python scripts\search.py --no-rerank "CORS allow origins"   # hybrid only
 .\.venv\Scripts\python -m pytest
 ```
 
@@ -36,11 +37,16 @@ python -m venv .venv
 - **Dense** (`dense.py`): `BAAI/bge-small-en-v1.5` embeddings (384-d, normalised; query-only instruction prefix) in a persistent Chroma collection with cosine distance. Embeddings are computed explicitly, not by Chroma, so the same model runs at index and query time. Indexing 1,266 chunks takes about 20 seconds on a GPU.
 - **Fusion** (`hybrid.py`): Reciprocal Rank Fusion (k=60) over the top 50 from each retriever. RRF uses ranks only, so unbounded BM25 scores and cosine similarities need no normalisation. Each hit records its rank in each retriever, which makes failures easy to diagnose.
 
+**Reranking** (`src/docs_rag/retrieval/rerank.py`, `pipeline.py`)
+- The top 30 fused candidates are rescored by a cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`), which reads the query and chunk together instead of comparing two independent vectors.
+- `--no-rerank` skips it, so the two stages can be compared directly. Whether reranking earns its latency on this corpus is decided by the eval harness, not by spot checks.
+
 ## Roadmap
 
 - [x] Ingestion + chunking
 - [x] Embeddings + vector store + BM25 hybrid search
-- [ ] Cross-encoder reranking
+- [x] Cross-encoder reranking
+- [ ] Retrieval eval harness: labelled question set, recall@k, MRR (BM25 vs dense vs hybrid vs reranked)
 - [ ] Answer generation with citations (Claude)
-- [ ] Eval harness: recall@k, MRR, faithfulness
+- [ ] Answer eval: faithfulness and citation accuracy (LLM judge)
 - [ ] API + UI, Docker, CI
