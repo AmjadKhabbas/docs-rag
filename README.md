@@ -17,7 +17,7 @@ FastAPI docs (Markdown) -> structure-aware chunking -> hybrid retrieval (BM25 + 
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 .\.venv\Scripts\python scripts\ingest.py        # downloads docs, writes data/chunks.jsonl
-.\.venv\Scripts\python scriptsuild_index.py   # embeds chunks into data/chroma
+.\.venv\Scripts\python scripts\build_index.py   # embeds chunks into data/chroma
 .\.venv\Scripts\python scripts\search.py "run code after returning a response"
 .\.venv\Scripts\python scripts\search.py --no-rerank "CORS allow origins"   # hybrid only
 .\.venv\Scripts\python -m pytest
