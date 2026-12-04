@@ -1,5 +1,7 @@
 # docs-rag
 
+[![CI](https://github.com/AmjadKhabbas/docs-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/AmjadKhabbas/docs-rag/actions/workflows/ci.yml)
+
 Question answering over the [FastAPI documentation](https://fastapi.tiangolo.com/), with cited answers. The retrieval pipeline is written from first principles (no LangChain or LlamaIndex) and measured with an evaluation harness.
 
 > Work in progress. See the roadmap below.
@@ -50,3 +52,7 @@ python -m venv .venv
 - [ ] Answer generation with citations (Claude)
 - [ ] Answer eval: faithfulness and citation accuracy (LLM judge)
 - [ ] API + UI, Docker, CI
+
+## License
+
+MIT. See [LICENSE](LICENSE).
