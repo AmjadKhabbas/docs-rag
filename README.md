@@ -41,14 +41,33 @@ python -m venv .venv
 
 **Reranking** (`src/docs_rag/retrieval/rerank.py`, `pipeline.py`)
 - The top 30 fused candidates are rescored by a cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`), which reads the query and chunk together instead of comparing two independent vectors.
-- `--no-rerank` skips it, so the two stages can be compared directly. Whether reranking earns its latency on this corpus is decided by the eval harness, not by spot checks.
+- `--no-rerank` skips it, so the two stages can be compared directly. Whether reranking earns its latency on this corpus is decided by the eval harness, not by spot checks (see results below).
+
+## Retrieval evaluation
+
+`scripts/eval_retrieval.py` scores each retrieval mode on 60 labelled questions (`evals/questions.jsonl`). Each question is phrased the way a developer would ask it, often without the doc's own vocabulary ("my frontend on another domain can't call my API" → CORS), and is labelled with the doc page(s) that answer it. Results are scored at page level after de-duplicating chunks.
+
+| Mode | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR | ms/query |
+|---|---|---|---|---|---|---|
+| BM25 | 0.650 | 0.900 | 0.950 | 0.967 | 0.777 | <1 |
+| Dense (bge-small) | 0.700 | 0.900 | 0.917 | 0.967 | 0.798 | 16 |
+| **Hybrid (RRF)** | **0.733** | 0.917 | **0.967** | **0.983** | **0.835** | 15 |
+| Hybrid + cross-encoder | 0.683 | **0.933** | 0.950 | **0.983** | 0.806 | 78 |
+
+*Measured locally, 9 Dec 2026. Reproduce with `python scripts/eval_retrieval.py --failures`.*
+
+**What the numbers say**
+- **Hybrid beats either retriever alone.** BM25 and dense miss different questions: BM25 fails on paraphrases ("token check on every route"), dense fails on exact-term questions ("Pydantic model", "Flask"). RRF fusion recovers most of both.
+- **The reranker doesn't earn its cost here.** It adds about 5x latency and lowers Recall@1 and MRR. The general-purpose MS MARCO cross-encoder sometimes prefers a chunk that mentions the query's words over the page that answers it (CORS → security first steps). A reranker tuned on technical docs, or a larger one, may change this; the harness makes that a measurement rather than a guess.
+- **Caveat:** 60 questions written by the project author, so absolute scores are optimistic. The comparison between modes is the useful signal.
 
 ## Roadmap
 
 - [x] Ingestion + chunking
 - [x] Embeddings + vector store + BM25 hybrid search
 - [x] Cross-encoder reranking
-- [ ] Retrieval eval harness: labelled question set, recall@k, MRR (BM25 vs dense vs hybrid vs reranked)
+- [x] Retrieval eval harness: 60 labelled questions, recall@k, MRR, latency (BM25 vs dense vs hybrid vs reranked)
+- [ ] CI quality gate: fail the build if Recall@5 or MRR drops below the committed baseline
 - [ ] Answer generation with citations (Claude)
 - [ ] Answer eval: faithfulness and citation accuracy (LLM judge)
 - [ ] API + UI, Docker, CI

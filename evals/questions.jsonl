@@ -1,3 +1,60 @@
-{"question": "How do I run code after returning a response?", "relevant": ["tutorial/background-tasks.md"]}
-{"question": "My frontend on another domain can't call my API, how do I fix it?", "relevant": ["tutorial/cors.md"]}
-{"question": "How do I send back a 404 error when an item doesn't exist?", "relevant": ["tutorial/handling-errors.md"]}
+{"question": "How do I run code after returning a response?", "relevant": ["tutorial/background-tasks.md"], "type": "paraphrase"}
+{"question": "My frontend on another domain can't call my API, how do I fix it?", "relevant": ["tutorial/cors.md"], "type": "paraphrase"}
+{"question": "How do I send back a 404 error when an item doesn't exist?", "relevant": ["tutorial/handling-errors.md"], "type": "paraphrase"}
+{"question": "How do I make a query parameter optional with a default value?", "relevant": ["tutorial/query-params.md"], "type": "paraphrase"}
+{"question": "How can I limit a query string to a maximum length of 50 characters?", "relevant": ["tutorial/query-params-str-validations.md"], "type": "paraphrase"}
+{"question": "How do I require that an item ID in the URL is greater than zero?", "relevant": ["tutorial/path-params-numeric-validations.md"], "type": "paraphrase"}
+{"question": "How do I restrict a path parameter to a fixed set of allowed values using an Enum?", "relevant": ["tutorial/path-params.md"], "type": "keyword"}
+{"question": "How do I accept a JSON body in a POST request using a Pydantic model?", "relevant": ["tutorial/body.md"], "type": "keyword"}
+{"question": "Can one endpoint take two different JSON objects, like an item and a user, in the same request?", "relevant": ["tutorial/body-multiple-params.md"], "type": "paraphrase"}
+{"question": "How do I add validation and a description to a single field inside a Pydantic model?", "relevant": ["tutorial/body-fields.md"], "type": "paraphrase"}
+{"question": "How do I declare a body where one field is a list of other models?", "relevant": ["tutorial/body-nested-models.md"], "type": "paraphrase"}
+{"question": "How do I do a partial update of an item with PATCH so unset fields are not overwritten?", "relevant": ["tutorial/body-updates.md"], "type": "paraphrase"}
+{"question": "How do I stop my endpoint from returning the user's password in the response?", "relevant": ["tutorial/response-model.md", "tutorial/extra-models.md"], "type": "paraphrase"}
+{"question": "How do I make a create endpoint return status 201 instead of 200?", "relevant": ["tutorial/response-status-code.md"], "type": "paraphrase"}
+{"question": "How do I receive username and password sent as HTML form fields instead of JSON?", "relevant": ["tutorial/request-forms.md"], "type": "paraphrase"}
+{"question": "How do I let clients upload a file to my API?", "relevant": ["tutorial/request-files.md", "reference/uploadfile.md"], "type": "paraphrase"}
+{"question": "How do I read a custom request header like User-Agent or X-Token?", "relevant": ["tutorial/header-params.md"], "type": "paraphrase"}
+{"question": "How do I read a cookie value sent by the browser?", "relevant": ["tutorial/cookie-params.md"], "type": "paraphrase"}
+{"question": "How do I set a cookie in the response?", "relevant": ["advanced/response-cookies.md"], "type": "paraphrase"}
+{"question": "How do I add a custom header to the response?", "relevant": ["advanced/response-headers.md"], "type": "paraphrase"}
+{"question": "How do I share database session logic between many endpoints without repeating code?", "relevant": ["tutorial/dependencies/index.md", "tutorial/dependencies/dependencies-with-yield.md"], "type": "paraphrase"}
+{"question": "How do I close a database connection automatically after the request finishes?", "relevant": ["tutorial/dependencies/dependencies-with-yield.md"], "type": "paraphrase"}
+{"question": "How do I use a class instead of a function as a dependency?", "relevant": ["tutorial/dependencies/classes-as-dependencies.md"], "type": "keyword"}
+{"question": "How do I run a token check on every single route in the app?", "relevant": ["tutorial/dependencies/global-dependencies.md"], "type": "paraphrase"}
+{"question": "How do I run a dependency for its side effect when the endpoint doesn't need its return value?", "relevant": ["tutorial/dependencies/dependencies-in-path-operation-decorators.md"], "type": "paraphrase"}
+{"question": "Can a dependency itself depend on another dependency?", "relevant": ["tutorial/dependencies/sub-dependencies.md"], "type": "paraphrase"}
+{"question": "How do I protect endpoints with a bearer token login using OAuth2 password flow?", "relevant": ["tutorial/security/first-steps.md", "tutorial/security/simple-oauth2.md"], "type": "keyword"}
+{"question": "How do I hash passwords and issue JWT tokens?", "relevant": ["tutorial/security/oauth2-jwt.md"], "type": "keyword"}
+{"question": "How do I get the currently logged-in user inside an endpoint?", "relevant": ["tutorial/security/get-current-user.md"], "type": "paraphrase"}
+{"question": "How do I give different tokens different permissions, like read-only vs write?", "relevant": ["advanced/security/oauth2-scopes.md"], "type": "paraphrase"}
+{"question": "How do I protect a route with a simple username and password browser prompt?", "relevant": ["advanced/security/http-basic-auth.md"], "type": "paraphrase"}
+{"question": "How do I measure how long each request takes and add it to a response header?", "relevant": ["tutorial/middleware.md"], "type": "paraphrase"}
+{"question": "My app is getting too big for one file, how should I split it into modules?", "relevant": ["tutorial/bigger-applications.md", "reference/apirouter.md"], "type": "paraphrase"}
+{"question": "How do I write tests for my endpoints?", "relevant": ["tutorial/testing.md", "reference/testclient.md"], "type": "paraphrase"}
+{"question": "How do I replace a real dependency with a fake one during tests?", "relevant": ["advanced/testing-dependencies.md"], "type": "paraphrase"}
+{"question": "How do I test async code with pytest when TestClient isn't enough?", "relevant": ["advanced/async-tests.md"], "type": "paraphrase"}
+{"question": "How do I connect FastAPI to a SQL database?", "relevant": ["tutorial/sql-databases.md"], "type": "keyword"}
+{"question": "How do I serve images and CSS from a folder?", "relevant": ["tutorial/static-files.md", "reference/staticfiles.md"], "type": "paraphrase"}
+{"question": "How do I render HTML pages with Jinja2?", "relevant": ["advanced/templates.md", "reference/templating.md"], "type": "keyword"}
+{"question": "How do I build a real-time chat with WebSockets?", "relevant": ["advanced/websockets.md"], "type": "keyword"}
+{"question": "How do I load a machine learning model once when the app starts and release it on shutdown?", "relevant": ["advanced/events.md"], "type": "paraphrase"}
+{"question": "How do I read configuration like database URLs from environment variables?", "relevant": ["advanced/settings.md", "environment-variables.md"], "type": "paraphrase"}
+{"question": "How do I package my app in a Docker container?", "relevant": ["deployment/docker.md"], "type": "keyword"}
+{"question": "How do I run multiple worker processes in production?", "relevant": ["deployment/server-workers.md"], "type": "paraphrase"}
+{"question": "My app is behind Nginx under a /api prefix and the docs page is broken, what do I do?", "relevant": ["advanced/behind-a-proxy.md"], "type": "paraphrase"}
+{"question": "When should I use async def versus normal def for my path functions?", "relevant": ["async.md"], "type": "paraphrase"}
+{"question": "How do I return an HTML or plain text response instead of JSON?", "relevant": ["advanced/custom-response.md"], "type": "paraphrase"}
+{"question": "How do I stream a large file or generated data back to the client?", "relevant": ["advanced/custom-response.md", "advanced/stream-data.md"], "type": "paraphrase"}
+{"question": "How do I push live updates to the browser with server-sent events?", "relevant": ["tutorial/server-sent-events.md", "reference/sse.md"], "type": "keyword"}
+{"question": "How do I change the title, version and description shown in the docs page?", "relevant": ["tutorial/metadata.md"], "type": "paraphrase"}
+{"question": "How do I add tags and a summary to an endpoint so it is grouped in the docs?", "relevant": ["tutorial/path-operation-configuration.md"], "type": "paraphrase"}
+{"question": "How do I show example request data in the interactive docs?", "relevant": ["tutorial/schema-extra-example.md"], "type": "paraphrase"}
+{"question": "How do I turn off the /docs page in production?", "relevant": ["how-to/conditional-openapi.md"], "type": "paraphrase"}
+{"question": "How do I convert a Pydantic model with datetimes into something I can store as JSON?", "relevant": ["tutorial/encoder.md"], "type": "paraphrase"}
+{"question": "How do I accept UUID, datetime and Decimal types as parameters?", "relevant": ["tutorial/extra-data-types.md"], "type": "keyword"}
+{"question": "How do I generate a TypeScript client from my API's OpenAPI schema?", "relevant": ["advanced/generate-clients.md"], "type": "paraphrase"}
+{"question": "How do I mount a Flask app inside my FastAPI app?", "relevant": ["advanced/wsgi.md"], "type": "paraphrase"}
+{"question": "How do I return different status codes from the same endpoint, like 200 for update and 201 for create?", "relevant": ["advanced/additional-status-codes.md", "advanced/response-change-status-code.md"], "type": "paraphrase"}
+{"question": "How do I customize the error response when request validation fails?", "relevant": ["tutorial/handling-errors.md"], "type": "paraphrase"}
+{"question": "How do I upgrade my app from Pydantic v1 to v2?", "relevant": ["how-to/migrate-from-pydantic-v1-to-pydantic-v2.md"], "type": "keyword"}

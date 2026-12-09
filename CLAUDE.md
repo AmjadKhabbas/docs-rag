@@ -19,7 +19,8 @@ Target audience: AI/ML engineer hiring managers, so retrieval quality and evals 
 1. Ingest + chunk  (done; release-notes.md excluded, see config.EXCLUDED_DOCS)
 2. Embeddings + Chroma + BM25 hybrid search  (done: bge-small, hand-written BM25, RRF)
 3. Cross-encoder reranking  (done: ms-marco-MiniLM-L-6-v2 over top 30)
-4. Retrieval eval: labelled questions, recall@k + MRR across all four modes  <- current
+4. Retrieval eval: 60 labelled questions, recall@k + MRR across all four modes  (done: hybrid best, MRR 0.835; reranker not worth its latency)
+4b. CI quality gate on eval baseline  <- current
 5. Answer generation with citations (Claude)
 6. Answer eval: faithfulness, citation accuracy (LLM judge)
 7. FastAPI service + small UI, Dockerfile, GitHub Actions CI
