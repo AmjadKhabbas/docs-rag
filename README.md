@@ -47,19 +47,23 @@ python -m venv .venv
 
 `scripts/eval_retrieval.py` scores each retrieval mode on 60 labelled questions (`evals/questions.jsonl`). Each question is phrased the way a developer would ask it, often without the doc's own vocabulary ("my frontend on another domain can't call my API" → CORS), and is labelled with the doc page(s) that answer it. Results are scored at page level after de-duplicating chunks.
 
-| Mode | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR | ms/query |
-|---|---|---|---|---|---|---|
-| BM25 | 0.650 | 0.900 | 0.950 | 0.967 | 0.777 | <1 |
-| Dense (bge-small) | 0.700 | 0.900 | 0.917 | 0.967 | 0.798 | 16 |
-| **Hybrid (RRF)** | **0.733** | 0.917 | **0.967** | **0.983** | **0.835** | 15 |
-| Hybrid + cross-encoder | 0.683 | **0.933** | 0.950 | **0.983** | 0.806 | 78 |
+| Mode | Hit@1 | Hit@3 | Hit@5 | Recall@5 | Recall@10 | MRR | ms/query |
+|---|---|---|---|---|---|---|---|
+| BM25 | 0.650 | 0.900 | 0.950 | 0.917 | 0.950 | 0.777 | <1 |
+| Dense (bge-small) | 0.700 | 0.900 | 0.917 | 0.883 | 0.933 | 0.798 | 14 |
+| **Hybrid (RRF)** | **0.733** | 0.917 | **0.967** | **0.933** | **0.967** | **0.835** | 15 |
+| Hybrid + cross-encoder | 0.683 | **0.933** | 0.950 | 0.917 | **0.967** | 0.806 | 76 |
 
-*Measured locally, 9 Dec 2026. Reproduce with `python scripts/eval_retrieval.py --failures`.*
+- **Hit@k**: share of questions with at least one correct page in the top k.
+- **Recall@k**: share of each question's correct pages found in the top k, averaged (stricter for the 12 questions with two correct pages).
+- **MRR**: mean of 1 / rank of the first correct page.
+
+*Measured locally, 10 Dec 2026. Reproduce with `python scripts/eval_retrieval.py --failures`.*
 
 **What the numbers say**
 - **Hybrid beats either retriever alone.** BM25 and dense miss different questions: BM25 fails on paraphrases ("token check on every route"), dense fails on exact-term questions ("Pydantic model", "Flask"). RRF fusion recovers most of both.
-- **The reranker doesn't earn its cost here.** It adds about 5x latency and lowers Recall@1 and MRR. The general-purpose MS MARCO cross-encoder sometimes prefers a chunk that mentions the query's words over the page that answers it (CORS → security first steps). A reranker tuned on technical docs, or a larger one, may change this; the harness makes that a measurement rather than a guess.
-- **Caveat:** 60 questions written by the project author, so absolute scores are optimistic. The comparison between modes is the useful signal.
+- **The reranker doesn't earn its cost here.** It adds about 5x latency and scores no better (Hit@1 and MRR are slightly lower, a gap of a few questions that the confidence intervals still need to confirm). The general-purpose MS MARCO cross-encoder sometimes prefers a chunk that mentions the query's words over the page that answers it (CORS → security first steps). A reranker tuned on technical docs, or a larger one, may change this; the harness makes that a measurement rather than a guess.
+- **Caveat:** the 60 questions are AI-drafted, reviewed by the author, so absolute scores are optimistic. Each question records its author in `questions.jsonl`. All 60 are answerable; questions with no answer in the docs would be scored separately, not counted in these metrics. Confidence intervals are not computed yet, so small differences between modes (one or two questions) are not established.
 
 ## Roadmap
 
