@@ -4,14 +4,30 @@
 
 Question answering over the [FastAPI documentation](https://fastapi.tiangolo.com/) with cited answers. Retrieval is written from first principles (no LangChain or LlamaIndex): structure-aware chunking, a hand-written BM25, dense embeddings and Reciprocal Rank Fusion. Every design choice is backed by an evaluation harness that reports confidence intervals, and CI fails the build if retrieval quality regresses.
 
+```mermaid
+flowchart LR
+    subgraph Offline["Offline (build time)"]
+        D[FastAPI docs<br/>pinned release] --> C[Structure-aware<br/>chunking]
+        C --> B[(BM25 index<br/>hand-written)]
+        C --> E[(Chroma<br/>bge-small vectors)]
+    end
+    subgraph Online["Online (per request)"]
+        Q[Question] --> R{Hybrid retrieval<br/>BM25 + dense, RRF}
+        B --> R
+        E --> R
+        R --> G{Similarity<br/>above cutoff?}
+        G -- no --> A1[Abstain<br/>no LLM call]
+        G -- yes --> L[Claude<br/>structured output]
+        L --> V[Validate citations<br/>against sources]
+        V --> A2[Cited answer]
+    end
+    subgraph Quality["Quality loop"]
+        EV[76 labelled questions<br/>bootstrap CIs] --> GATE[CI gate:<br/>fail on regression]
+    end
+    R -.-> EV
 ```
-FastAPI docs (pinned release)
-  -> structure-aware chunking (heading breadcrumbs, code-fence aware)
-  -> hybrid retrieval: BM25 (from scratch) + bge-small embeddings, fused with RRF
-  -> abstention gate (dense similarity cutoff, tuned on held-out questions)
-  -> Claude answers from the retrieved sources only, citing them; citations validated in code
-  -> HTTP API (/search, /ask) + minimal web UI, Docker image, CI quality gate
-```
+
+**At a glance:** hand-written BM25 + dense hybrid retrieval · two-layer abstention · schema-validated, code-checked citations · retrieval eval with 95% bootstrap CIs and paired tests · CI that rebuilds the index and fails on quality regressions · Prometheus metrics, rate limiting, JSON logs · p50 18 ms retrieval · Azure Container Apps deployment as code (Bicep, OIDC deploy workflow).
 
 ## Quickstart
 
@@ -43,9 +59,10 @@ docker run -p 8000:8000 -e ANTHROPIC_API_KEY=... docs-rag
 | `GET` | `/readyz` | Readiness: models and index loaded; reports whether answers are enabled |
 | `POST` | `/search` | `{"query", "k", "rerank"}` → ranked chunks with per-retriever ranks. No LLM. |
 | `POST` | `/ask` | `{"question"}` → answer, citations (URL + section), abstention reason, latencies |
+| `GET` | `/metrics` | Prometheus metrics (see [Operations](#operations)) |
 | `GET` | `/` | Minimal page for trying `/ask` |
 
-Requests are validated (length and range limits) and every response carries an `x-request-id`. Missing credentials are detected at startup: `/search` keeps working and `/ask` returns a clear 503. An upstream rate limit becomes a 503 with `Retry-After`, and any other upstream failure becomes a 502, never an unhandled 500. Repeated questions are answered from an LRU cache with a TTL (keyed on the normalised question, so case and spacing don't matter), skipping retrieval and the paid Claude call. Failures are never cached, and `/readyz` reports cache hits.
+Requests are validated (length and range limits) and every response carries an `x-request-id`. Missing credentials are detected at startup: `/search` keeps working and `/ask` returns a clear 503. An upstream rate limit becomes a 503 with `Retry-After`, and any other upstream failure becomes a 502, never an unhandled 500. Repeated questions are answered from an LRU cache with a TTL (keyed on the normalised question, so case and spacing don't matter), skipping retrieval and the paid Claude call. Failures are never cached, and `/readyz` reports cache hits. `/ask` is rate limited per client (429 with an exact `Retry-After`), because each call spends LLM tokens.
 
 ## How it works
 
@@ -151,18 +168,47 @@ It shows the number of API calls and asks before spending anything. *Results are
 
 CI rebuilds the corpus from the pinned release and the index from scratch, runs the retrieval eval, and **fails if Hit@5, Recall@5 or MRR drops more than two questions' worth (0.034) below `evals/retrieval_baseline.json`**. One question is within run-to-run noise; two is a regression. The same workflow runs ruff, mypy and the unit, API and SDK contract tests, and builds the Docker image.
 
+## Operations
+
+**Metrics** (`api/observability.py`, `GET /metrics`). Chosen so that each one answers a question an on-call engineer would actually ask:
+
+| Metric | Answers |
+|---|---|
+| `docs_rag_http_requests_total{route,method,status}`, `..._request_duration_seconds{route}` | Traffic, errors, latency per route. Labelled by route *template*, so random URLs can't blow up cardinality. |
+| `docs_rag_stage_duration_seconds{stage}` | Is it the index or the LLM? Retrieval and generation are timed separately. |
+| `docs_rag_answers_total{outcome}` | `answered`, `abstain_low_similarity`, `abstain_model`, `error`. A jump in low-similarity abstentions means users ask about things the corpus lacks; a jump in model abstentions points at retrieval. |
+| `docs_rag_invalid_citations_total` | Citations the model invented and the code dropped. Early warning for prompt or model regressions. |
+| `docs_rag_llm_tokens_total{direction}`, `docs_rag_cache_events_total{result}` | Spend, and whether the cache is paying for itself. |
+| `docs_rag_rate_limited_total` | Clients turned away by the limiter. |
+
+**Rate limiting** (`api/ratelimit.py`). A token bucket per client on `/ask` (default 20/min, burst 5). Cache hits are served before the limiter, since they cost nothing. Behind a proxy, `DOCS_RAG_TRUST_FORWARDED_FOR=1` keys on the first `X-Forwarded-For` hop; it is off by default because clients could otherwise spoof the header. The limiter is in-process: with N replicas the effective limit is N times higher, which is acceptable for a spend guard. A strict global limit would need Redis.
+
+**Logs.** `DOCS_RAG_LOG_FORMAT=json` writes one JSON object per line, with `request_id`, `route`, `status` and `duration_ms` as fields, so Log Analytics or Loki can query them directly.
+
+**Latency** (`scripts/bench_latency.py`, results in `evals/benchmarks/search_latency.json`). `POST /search`, k=5, 300 requests per row, eval questions cycled. Ryzen 9 3950X, CPU only, one uvicorn worker, load generator on the same machine:
+
+| Concurrent clients | p50 | p95 | p99 | Throughput |
+|---|---|---|---|---|
+| 1 | 18.4 ms | 21.1 ms | 23.9 ms | 53 req/s |
+| 4 | 70.9 ms | 83.2 ms | 101.4 ms | 55 req/s |
+| 16 | 280.0 ms | 291.9 ms | 298.5 ms | 57 req/s |
+
+Throughput is flat while latency grows in proportion to concurrency. That is queueing: retrieval is CPU-bound and serialised per process (the models and the Chroma client are shared state), so a replica saturates at about 55 req/s. The deployment therefore scales out on concurrent requests rather than adding threads. With retrieval at ~18 ms, `/ask` latency is almost entirely the LLM call.
+
+**Deployment** ([`infra/`](infra/README.md)). `infra/main.bicep` defines the Azure Container Apps stack: Log Analytics, a registry with the admin user disabled, a managed identity with AcrPull (no registry passwords), and the app with liveness, readiness and startup probes, scaling 1–3 replicas on concurrency. A manual GitHub Actions workflow signs in to Azure with OIDC (no stored cloud secret), builds the image server-side with ACR Tasks, deploys, and smoke-tests `/search`. CI compiles the Bicep on every push.
+
 ## Engineering notes
 
 - **Testability**: retrieval, the LLM and the judge are injected behind small protocols. The tests drive the real HTTP layer and answer logic with fakes, so no models, index, network or API key are needed. Gate and cutoff logic live in the library (`eval/gate.py`, `eval/cutoff.py`) and are unit-tested; the scripts are thin.
 - **Reproducibility**: pinned corpus, a fingerprinted index, fixed bootstrap seeds, a seeded tuning/held-out split and deterministic RRF tie-breaking.
-- **Configuration**: environment variables (`DOCS_RAG_ANSWER_MODEL`, `DOCS_RAG_ANSWER_EFFORT`, `DOCS_RAG_ANSWER_K`, `DOCS_RAG_MIN_SIMILARITY`, `DOCS_RAG_DATA_DIR`, `DOCS_RAG_FASTAPI_VERSION`), with tuned values read from `evals/`.
+- **Configuration**: environment variables (`DOCS_RAG_ANSWER_MODEL`, `DOCS_RAG_ANSWER_EFFORT`, `DOCS_RAG_ANSWER_K`, `DOCS_RAG_MIN_SIMILARITY`, `DOCS_RAG_DATA_DIR`, `DOCS_RAG_FASTAPI_VERSION`, `DOCS_RAG_ASK_RATE_PER_MIN`, `DOCS_RAG_ASK_BURST`, `DOCS_RAG_TRUST_FORWARDED_FOR`, `DOCS_RAG_LOG_FORMAT`), with tuned values read from `evals/`.
 
 ## Limitations and next steps
 
 - The eval set is too small to separate close systems. Next: more human-written hard questions (multi-page, no shared vocabulary), which also reduce the AI-drafted bias.
 - Four off-the-shelf rerankers all made ranking worse, so the next retrieval experiment is resolving pointer pages to the sections they link to. It needs more pointer-page questions and a held-out check first, because only 2 of the current misses are of that kind.
 - Answer-quality numbers are pending a credentialed run. Then compare `k` (3/5/8) and effort levels on faithfulness, with paired CIs.
-- No streaming yet: `/ask` returns when the answer is complete. The answer cache is in-process; several replicas would need a shared store keyed the same way.
+- No streaming yet: `/ask` returns when the answer is complete. The answer cache and rate limiter are in-process; several replicas would need a shared store (Redis) keyed the same way.
 
 ## License
 

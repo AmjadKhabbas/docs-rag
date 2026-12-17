@@ -20,6 +20,8 @@ Target audience: AI/ML engineer hiring managers, so retrieval quality and evals 
 2. Embeddings + Chroma + BM25 hybrid search  (done: bge-small, hand-written BM25, RRF)
 3. Cross-encoder reranking  (done; off by default, eval shows no gain for ~4x latency)
 4. Retrieval eval: 60 labelled questions, Hit/Recall@k + MRR, bootstrap CIs, paired tests  (done)
+4d. Ops: Prometheus metrics, /ask rate limit, JSON logs, latency benchmark  (done)
+4e. Azure Container Apps Bicep + OIDC deploy workflow; CI compiles it  (done; never deployed by us yet)
 4b. CI quality gate on eval baseline  (done: evals/retrieval_baseline.json, tolerance 0.034)
 4c. Abstention: 16 unanswerable questions, similarity cutoff tuned on a held-out split  (done)
 5. Answer generation with citations (Claude, structured output, validated citations)  (done)
