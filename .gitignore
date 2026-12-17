@@ -9,3 +9,4 @@ data/
 RAG-Projects.md
 .mypy_cache/
 evals/runs/
+.coverage
