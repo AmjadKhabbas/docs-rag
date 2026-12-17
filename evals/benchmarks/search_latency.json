@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "endpoint": "/search",
+    "k": 5,
+    "python": "3.11.9",
+    "machine": "AMD Ryzen 9 3950X (16 cores / 32 threads), Windows 11, CPU only, bge-small, 1267 chunks",
+    "recorded": "2026-12-17",
+    "note": "Server and load generator on the same machine; one uvicorn worker."
+  },
+  "results": [
+    {
+      "concurrency": 1,
+      "requests": 300,
+      "errors": 0,
+      "p50_ms": 18.4,
+      "p95_ms": 21.1,
+      "p99_ms": 23.9,
+      "mean_ms": 18.7,
+      "throughput_rps": 53.4
+    },
+    {
+      "concurrency": 4,
+      "requests": 300,
+      "errors": 0,
+      "p50_ms": 70.9,
+      "p95_ms": 83.2,
+      "p99_ms": 101.4,
+      "mean_ms": 72.6,
+      "throughput_rps": 54.8
+    },
+    {
+      "concurrency": 16,
+      "requests": 300,
+      "errors": 0,
+      "p50_ms": 280.0,
+      "p95_ms": 291.9,
+      "p99_ms": 298.5,
+      "mean_ms": 275.1,
+      "throughput_rps": 56.7
+    }
+  ]
+}
