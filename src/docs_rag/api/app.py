@@ -7,6 +7,7 @@ Endpoints
     GET  /readyz    readiness: index loaded and consistent with the chunks
     POST /search    ranked chunks for a query (no LLM, no credentials needed)
     POST /ask       cited answer from Claude, or an explicit "not covered" answer
+    GET  /metrics   Prometheus metrics: latency per stage, answer outcomes, tokens, cache
     GET  /          a minimal page for trying /ask in a browser
 
 Design notes
@@ -16,6 +17,8 @@ Design notes
 - Dependencies are injected through `create_app(...)`, so tests run the real HTTP
   layer against fakes with no models, index or API key.
 - Every response carries an `x-request-id`; every request is logged with its latency.
+- /ask is rate limited per client (token bucket) because each call spends LLM tokens.
+  Cache hits are free, so they are served before the limiter is consulted.
 """
 
 from __future__ import annotations
@@ -30,9 +33,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 
+from docs_rag.api.logging_setup import configure_logging
+from docs_rag.api.observability import CONTENT_TYPE_LATEST, Metrics
+from docs_rag.api.ratelimit import TokenBucketLimiter, retry_after_header
+from docs_rag.config import ASK_BURST, ASK_RATE_PER_MIN, TRUST_FORWARDED_FOR
 from docs_rag.generation.answer import LLM, Answerer, MissingCredentialsError, Retrieves
 from docs_rag.generation.cache import TTLCache, normalise
 from docs_rag.retrieval.pipeline import LockedRetriever
@@ -109,11 +116,28 @@ def _upstream_error(e: Exception) -> HTTPException:
     return HTTPException(502, f"Answer generation failed: {type(e).__name__}")
 
 
+def _default_limiter() -> TokenBucketLimiter | None:
+    if ASK_RATE_PER_MIN.strip().lower() == "off":
+        return None
+    return TokenBucketLimiter(rate_per_min=float(ASK_RATE_PER_MIN), burst=ASK_BURST)
+
+
+def client_key(request: Request, trust_forwarded_for: bool = TRUST_FORWARDED_FOR) -> str:
+    if trust_forwarded_for and (fwd := request.headers.get("x-forwarded-for")):
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 def create_app(
     retriever_factory: Callable[[], Retrieves] = _default_retriever,
     llm_factory: Callable[[], LLM | None] = _default_llm,
+    limiter: TokenBucketLimiter | None = None,
+    use_default_limiter: bool = True,
 ) -> FastAPI:
     state: dict[str, Any] = {}
+    metrics = Metrics()
+    if limiter is None and use_default_limiter:
+        limiter = _default_limiter()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -139,15 +163,26 @@ def create_app(
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
         t0 = time.perf_counter()
         response = await call_next(request)
-        ms = (time.perf_counter() - t0) * 1000
+        seconds = time.perf_counter() - t0
         response.headers["x-request-id"] = request_id
+        # Label by route template, not raw path, so unknown URLs can't explode cardinality.
+        route = request.scope.get("route")
+        route_label = getattr(route, "path", "unmatched")
+        metrics.requests.labels(route_label, request.method, str(response.status_code)).inc()
+        metrics.request_seconds.labels(route_label).observe(seconds)
         log.info(
             "%s %s %s %.0fms id=%s",
             request.method,
             request.url.path,
             response.status_code,
-            ms,
+            seconds * 1000,
             request_id,
+            extra={
+                "request_id": request_id,
+                "route": route_label,
+                "status": response.status_code,
+                "duration_ms": round(seconds * 1000, 1),
+            },
         )
         return response
 
@@ -166,9 +201,15 @@ def create_app(
             "cache": {"size": len(cache), "hits": cache.hits, "misses": cache.misses},
         }
 
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics() -> Response:
+        return Response(metrics.render(), media_type=CONTENT_TYPE_LATEST)
+
     @app.post("/search", response_model=list[SearchHit])
     def search(req: SearchRequest) -> list[SearchHit]:
+        t0 = time.perf_counter()
         hits = state["retriever"].search(req.query, k=req.k, rerank=req.rerank)
+        metrics.stage_seconds.labels("retrieval").observe(time.perf_counter() - t0)
         return [
             SearchHit(
                 chunk_id=h.chunk.id,
@@ -182,7 +223,7 @@ def create_app(
         ]
 
     @app.post("/ask", response_model=AskResponse)
-    def ask(req: AskRequest) -> AskResponse:
+    def ask(req: AskRequest, request: Request) -> AskResponse:
         answerer: Answerer | None = state.get("answerer")
         if answerer is None:
             raise HTTPException(
@@ -191,11 +232,30 @@ def create_app(
         cache: TTLCache[AskResponse] = state["cache"]
         key = normalise(req.question)
         if (cached := cache.get(key)) is not None:
+            metrics.cache.labels("hit").inc()
             return cached.model_copy(update={"cached": True})
+        metrics.cache.labels("miss").inc()
+        if limiter is not None and (wait := limiter.acquire(client_key(request))) > 0:
+            metrics.rate_limited.inc()
+            raise HTTPException(
+                429,
+                "Too many questions; slow down.",
+                {"Retry-After": retry_after_header(wait)},
+            )
         try:
             a = answerer.ask(req.question)
         except Exception as e:
+            metrics.answers.labels("error").inc()
             raise _upstream_error(e) from e
+        metrics.stage_seconds.labels("retrieval").observe(a.retrieval_ms / 1000)
+        if a.generation_ms:
+            metrics.stage_seconds.labels("generation").observe(a.generation_ms / 1000)
+        outcome = "answered" if a.answerable else f"abstain_{a.abstain_reason or 'model'}"
+        metrics.answers.labels(outcome).inc()
+        metrics.tokens.labels("input").inc(a.usage.input_tokens)
+        metrics.tokens.labels("output").inc(a.usage.output_tokens)
+        if a.invalid_citations:
+            metrics.invalid_citations.inc(len(a.invalid_citations))
         response = AskResponse(
             answer=a.text,
             answerable=a.answerable,
@@ -219,5 +279,5 @@ def create_app(
     return app
 
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+configure_logging()
 app = create_app()

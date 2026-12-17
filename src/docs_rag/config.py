@@ -70,3 +70,14 @@ MIN_DENSE_SIMILARITY: float | None = _load_min_similarity()
 # The judge grades the answerer, so it defaults to the same (strongest) model.
 JUDGE_MODEL = os.environ.get("DOCS_RAG_JUDGE_MODEL", "claude-opus-5-5")
 ANSWER_RUNS_DIR = EVALS_DIR / "runs"
+
+# Service
+# /ask calls a paid API, so it is rate limited per client (token bucket). "off" disables.
+ASK_RATE_PER_MIN = os.environ.get("DOCS_RAG_ASK_RATE_PER_MIN", "20")
+ASK_BURST = int(os.environ.get("DOCS_RAG_ASK_BURST", "5"))
+# Behind a reverse proxy (Azure Container Apps ingress, nginx) the socket peer is the
+# proxy, so the client is the first X-Forwarded-For hop. Only trust that header when a
+# proxy you control sets it; otherwise clients can spoof it to dodge the limit.
+TRUST_FORWARDED_FOR = os.environ.get("DOCS_RAG_TRUST_FORWARDED_FOR", "0") == "1"
+# "json" for one JSON object per log line (log aggregators), anything else for plain text.
+LOG_FORMAT = os.environ.get("DOCS_RAG_LOG_FORMAT", "text")

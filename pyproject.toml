@@ -15,6 +15,7 @@ dependencies = [
     "fastapi>=0.115",              # HTTP API
     "uvicorn>=0.30",
     "pydantic>=2.7",
+    "prometheus-client>=0.20",     # /metrics
 ]
 
 [project.optional-dependencies]
