@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docs-rag · FastAPI docs Q&amp;A</title>
+<style>
+  :root { --fg:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea; --accent:#0b6e4f; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.55 system-ui, -apple-system, Segoe UI, sans-serif; color: var(--fg);
+         max-width: 760px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+  button { padding: 10px 16px; font: inherit; border: 0; border-radius: 8px; background: var(--accent);
+           color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  #out { margin-top: 28px; white-space: pre-wrap; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 16px; }
+  ol { padding-left: 20px; } a { color: var(--accent); }
+  .err { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Ask the FastAPI docs</h1>
+<p class="sub">Answers are grounded in the official documentation and cite their sources.</p>
+<form id="f">
+  <input id="q" placeholder="How do I run code after returning a response?" maxlength="500" required>
+  <button id="b">Ask</button>
+</form>
+<div id="out"></div>
+<script>
+const f = document.getElementById("f"), q = document.getElementById("q"),
+      b = document.getElementById("b"), out = document.getElementById("out");
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text;
+  if (cls) e.className = cls; return e; }
+f.addEventListener("submit", async (ev) => {
+  ev.preventDefault(); b.disabled = true; out.replaceChildren(el("p", "Thinking…", "meta"));
+  try {
+    const r = await fetch("/ask", { method: "POST", headers: { "content-type": "application/json" },
+                                    body: JSON.stringify({ question: q.value }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    out.replaceChildren(el("div", data.answer));
+    if (data.citations.length) {
+      const ol = el("ol");
+      for (const c of data.citations) {
+        const li = el("li"); li.value = c.id;
+        const a = el("a", c.section || c.url); a.href = c.url; a.target = "_blank"; a.rel = "noopener";
+        li.append(a); ol.append(li);
+      }
+      out.append(el("h3", "Sources"), ol);
+    }
+    out.append(el("p", `retrieval ${data.retrieval_ms} ms · generation ${data.generation_ms} ms`, "meta"));
+  } catch (e) { out.replaceChildren(el("p", String(e.message || e), "err")); }
+  finally { b.disabled = false; }
+});
+</script>
+</body>
+</html>
