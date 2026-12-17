@@ -45,3 +45,19 @@ def test_rrf_rewards_agreement_between_retrievers():
 def test_rrf_score_formula():
     fused = dict(reciprocal_rank_fusion([["x"], ["y", "x"]], k=60))
     assert abs(fused["x"] - (1 / 61 + 1 / 62)) < 1e-12
+
+
+def test_rrf_ties_break_deterministically():
+    fused = reciprocal_rank_fusion([["b"], ["a"]], k=60)
+    assert [i for i, _ in fused] == ["a", "b"]
+
+
+def test_corpus_fingerprint_tracks_text_changes():
+    from docs_rag.ingest.chunking import Chunk
+    from docs_rag.retrieval.dense import corpus_fingerprint
+
+    def chunk(text: str) -> Chunk:
+        return Chunk(id="a#0", doc_path="a.md", url="u", title="t", heading_path=[], text=text)
+
+    assert corpus_fingerprint([chunk("x")]) == corpus_fingerprint([chunk("x")])
+    assert corpus_fingerprint([chunk("x")]) != corpus_fingerprint([chunk("y")])

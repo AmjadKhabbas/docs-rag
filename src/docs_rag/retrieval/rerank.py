@@ -40,7 +40,7 @@ class Reranker:
         scores = self.model.predict([(query, h.chunk.text) for h in hits], batch_size=32)
         reranked = [
             replace(h, score=float(s), ranks={**h.ranks, "hybrid": i})
-            for i, (h, s) in enumerate(zip(hits, scores), start=1)
+            for i, (h, s) in enumerate(zip(hits, scores, strict=True), start=1)
         ]
         reranked.sort(key=lambda h: h.score, reverse=True)
         return reranked[:k] if k is not None else reranked
