@@ -4,7 +4,7 @@
 #
 #   docker build -t docs-rag .
 #   docker run -p 8000:8000 -e ANTHROPIC_API_KEY=... docs-rag
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
