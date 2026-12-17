@@ -33,7 +33,7 @@ jobs:
       LOCATION: ${{ vars.AZURE_LOCATION || 'canadacentral' }}
       TAG: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: azure/login@v2
         with:
