@@ -71,3 +71,14 @@ jobs:
           tags: docs-rag:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  infra:
+    # Compiles the Azure Container Apps template and its parameter file, so a broken
+    # deployment definition fails on the PR rather than in the middle of a deploy.
+    name: Bicep compiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: az bicep install
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null

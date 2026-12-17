@@ -1,0 +1,82 @@
+name: Deploy to Azure
+
+# Manual only: deploying costs money, so it never runs on push.
+# One-time setup (see infra/README.md): an Entra app registration with a federated
+# credential for this repo, Contributor + User Access Administrator on the resource
+# group, and these repository secrets/variables:
+#   secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ANTHROPIC_API_KEY
+#   vars:    AZURE_RESOURCE_GROUP, AZURE_LOCATION
+# Authentication is OIDC: GitHub mints a short-lived token per run; no Azure password
+# or service-principal secret is stored anywhere.
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_replicas:
+        description: "Minimum replicas (0 = scale to zero when idle)"
+        default: "1"
+
+permissions:
+  id-token: write # OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      LOCATION: ${{ vars.AZURE_LOCATION || 'canadacentral' }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Resource group
+        run: az group create --name "$RG" --location "$LOCATION" --output none
+
+      - name: "Pass 1: registry, identity, environment"
+        id: base
+        run: |
+          acr=$(az deployment group create -g "$RG" -f infra/main.bicep \
+            -p deployApp=false \
+            --query properties.outputs.acrName.value -o tsv)
+          echo "acr=$acr" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image in Azure
+        # ACR Tasks builds from the Dockerfile server-side: no Docker daemon on the
+        # runner, and the image never leaves Azure.
+        run: az acr build --registry "${{ steps.base.outputs.acr }}" --image "docs-rag:$TAG" .
+
+      - name: "Pass 2: container app"
+        id: app
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          url=$(az deployment group create -g "$RG" -f infra/main.bicep \
+            -p deployApp=true imageTag="$TAG" \
+               minReplicas="${{ inputs.min_replicas }}" \
+               anthropicApiKey="$ANTHROPIC_API_KEY" \
+            --query properties.outputs.appUrl.value -o tsv)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        run: |
+          url="${{ steps.app.outputs.url }}"
+          for i in $(seq 1 30); do
+            curl -fsS "$url/readyz" && break
+            sleep 10
+          done
+          curl -fsS -X POST "$url/search" -H 'content-type: application/json' \
+            -d '{"query": "How do I add CORS?", "k": 3}' | head -c 400
+          echo
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
