@@ -38,7 +38,7 @@
 {"question": "How do I serve images and CSS from a folder?", "relevant": ["tutorial/static-files.md", "reference/staticfiles.md"], "type": "paraphrase", "author": "claude-draft"}
 {"question": "How do I render HTML pages with Jinja2?", "relevant": ["advanced/templates.md", "reference/templating.md"], "type": "keyword", "author": "claude-draft"}
 {"question": "How do I build a real-time chat with WebSockets?", "relevant": ["advanced/websockets.md"], "type": "keyword", "author": "claude-draft"}
-{"question": "How do I load a machine learning model once when the app starts and release it on shutdown?", "relevant": ["advanced/events.md"], "type": "paraphrase", "author": "claude-draft"}
+{"question": "How do I load a machine learning model once when the app starts and release it on shutdown?", "relevant": ["advanced/lifespan.md"], "type": "paraphrase", "author": "claude-draft"}
 {"question": "How do I read configuration like database URLs from environment variables?", "relevant": ["advanced/settings.md", "environment-variables.md"], "type": "paraphrase", "author": "claude-draft"}
 {"question": "How do I package my app in a Docker container?", "relevant": ["deployment/docker.md"], "type": "keyword", "author": "claude-draft"}
 {"question": "How do I run multiple worker processes in production?", "relevant": ["deployment/server-workers.md"], "type": "paraphrase", "author": "claude-draft"}
@@ -58,3 +58,19 @@
 {"question": "How do I return different status codes from the same endpoint, like 200 for update and 201 for create?", "relevant": ["advanced/additional-status-codes.md", "advanced/response-change-status-code.md"], "type": "paraphrase", "author": "claude-draft"}
 {"question": "How do I customize the error response when request validation fails?", "relevant": ["tutorial/handling-errors.md"], "type": "paraphrase", "author": "claude-draft"}
 {"question": "How do I upgrade my app from Pydantic v1 to v2?", "relevant": ["how-to/migrate-from-pydantic-v1-to-pydantic-v2.md"], "type": "keyword", "author": "claude-draft"}
+{"question": "How do I rate limit requests per client IP in FastAPI?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I expose a gRPC service from my FastAPI app?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I schedule a job to run every night at 2am inside FastAPI?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I run a FastAPI app from inside a Jupyter notebook cell?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I consume messages from a Kafka topic in a FastAPI app?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I enforce Postgres row-level security per tenant in FastAPI?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I translate my API's error messages into French with gettext?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I render React server components from a FastAPI endpoint?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I deploy FastAPI to AWS Lambda using Mangum?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I turn on permessage-deflate compression for WebSockets?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "Can I serve FastAPI over HTTP/3?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I send unhandled exceptions to Sentry?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I expose Prometheus metrics for request latency?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "How do I roll out an endpoint behind a feature flag?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "What's a good hydration percentage for sourdough bread?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
+{"question": "What is the capital of Australia?", "relevant": [], "type": "unanswerable", "author": "claude-draft"}
