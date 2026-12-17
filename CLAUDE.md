@@ -16,14 +16,17 @@ Target audience: AI/ML engineer hiring managers, so retrieval quality and evals 
 - `tests/` — pytest; run with `.venv\Scripts\python -m pytest`
 
 ## Roadmap
-1. Ingest + chunk  (done; release-notes.md excluded, see config.EXCLUDED_DOCS)
+1. Ingest + chunk  (done; corpus pinned to FastAPI 0.167.0, release-notes.md excluded)
 2. Embeddings + Chroma + BM25 hybrid search  (done: bge-small, hand-written BM25, RRF)
-3. Cross-encoder reranking  (done: ms-marco-MiniLM-L-6-v2 over top 30)
-4. Retrieval eval: 60 labelled questions, recall@k + MRR across all four modes  (done: hybrid best, MRR 0.835; reranker not worth its latency)
-4b. CI quality gate on eval baseline  <- current
-5. Answer generation with citations (Claude)
-6. Answer eval: faithfulness, citation accuracy (LLM judge)
-7. FastAPI service + small UI, Dockerfile, GitHub Actions CI
+3. Cross-encoder reranking  (done; off by default, eval shows no gain for ~4x latency)
+4. Retrieval eval: 60 labelled questions, Hit/Recall@k + MRR, bootstrap CIs, paired tests  (done)
+4b. CI quality gate on eval baseline  (done: evals/retrieval_baseline.json, tolerance 0.034)
+4c. Abstention: 16 unanswerable questions, similarity cutoff tuned on a held-out split  (done)
+5. Answer generation with citations (Claude, structured output, validated citations)  (done)
+6. Answer eval: faithfulness + answers-question (LLM judge), citation precision  (code done;
+   needs a credentialed run: `python scripts/eval_answers.py`)
+7. FastAPI service + UI, Dockerfile, GitHub Actions CI  (done)
+8. Next: user-written hard questions (author field), then compare k/effort on answer quality
 
 Retrieval choices (reranker on/off, models, k) are decided by eval numbers, not spot checks.
 
