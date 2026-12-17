@@ -200,6 +200,7 @@ Throughput is flat while latency grows in proportion to concurrency. That is que
 ## Engineering notes
 
 - **Testability**: retrieval, the LLM and the judge are injected behind small protocols. The tests drive the real HTTP layer and answer logic with fakes, so no models, index, network or API key are needed. Gate and cutoff logic live in the library (`eval/gate.py`, `eval/cutoff.py`) and are unit-tested; the scripts are thin.
+- **Coverage**: 94 tests, 95% line coverage (CI fails below 85%). The dense index and hybrid fusion are tested against a real Chroma store with a deterministic toy embedder, so the staleness guard and persistence are exercised without downloading a model.
 - **Reproducibility**: pinned corpus, a fingerprinted index, fixed bootstrap seeds, a seeded tuning/held-out split and deterministic RRF tie-breaking.
 - **Configuration**: environment variables (`DOCS_RAG_ANSWER_MODEL`, `DOCS_RAG_ANSWER_EFFORT`, `DOCS_RAG_ANSWER_K`, `DOCS_RAG_MIN_SIMILARITY`, `DOCS_RAG_DATA_DIR`, `DOCS_RAG_FASTAPI_VERSION`, `DOCS_RAG_ASK_RATE_PER_MIN`, `DOCS_RAG_ASK_BURST`, `DOCS_RAG_TRUST_FORWARDED_FOR`, `DOCS_RAG_LOG_FORMAT`), with tuned values read from `evals/`.
 

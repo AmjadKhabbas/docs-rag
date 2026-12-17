@@ -28,7 +28,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy src
-      - run: pytest -q
+      - run: pytest -q --cov --cov-report=term
 
   retrieval-gate:
     # Rebuilds the corpus from the pinned FastAPI release and the index from scratch,
